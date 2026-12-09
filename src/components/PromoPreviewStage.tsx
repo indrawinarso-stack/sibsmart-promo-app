@@ -58,14 +58,11 @@ export const PromoPreviewStage: React.FC<PromoPreviewStageProps> = ({
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-6">
           <div className="max-w-2xl">
-            <p className="text-xs font-medium text-[#3B5E44] tracking-wide mb-2">
-              {settings.storeTitle} · {settings.storeTagline}
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-[#0E2414] leading-[1.12] [text-wrap:balance]">
-              Store Promotion Showcase &amp; Screensaver
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight text-[#0B4A1E] leading-[1.12] [text-wrap:balance]">
+              {settings.storeTitle || 'SIBS Mart'}
             </h1>
-            <p className="mt-2.5 text-sm sm:text-base text-[#36533D] leading-relaxed max-w-xl">
-              Insert promotional videos or images, edit offers anytime, and switch into full-screen store screensaver mode.
+            <p className="mt-1.5 text-sm sm:text-base font-medium text-[#36533D]">
+              {settings.storeTagline || 'Berkah, Hemat, Bersahabat'}
             </p>
           </div>
 

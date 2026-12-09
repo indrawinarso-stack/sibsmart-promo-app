@@ -1,0 +1,6 @@
+{
+  "name": "SIBS Mart Promo Studio",
+  "description": "Lightweight promotional display, media editor, and screensaver studio for SIBS Mart.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -28,10 +28,13 @@ export const ScreensaverOverlay: React.FC<ScreensaverOverlayProps> = ({
   useEffect(() => {
     if (isOpen) {
       setIndex(startIndex);
-      setMuted(settings.muteVideos);
       setControlsVisible(true);
     }
-  }, [isOpen, startIndex, settings.muteVideos]);
+  }, [isOpen, startIndex]);
+
+  useEffect(() => {
+    setMuted(settings.muteVideos);
+  }, [settings.muteVideos]);
 
   useEffect(() => {
     if (!isOpen) return;

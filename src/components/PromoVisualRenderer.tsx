@@ -28,6 +28,13 @@ export const PromoVisualRenderer: React.FC<PromoVisualRendererProps> = ({
     setMediaError(false);
   }, [promo.id, resolvedUrl, promo.mediaUrl]);
 
+  const effectiveUrl =
+    promo.sourceKind === 'uploaded'
+      ? promo.mediaUrl || resolvedUrl
+      : promo.sourceKind === 'url'
+      ? promo.mediaUrl
+      : undefined;
+
   useEffect(() => {
     const el = videoRef.current;
     if (!el || promo.type !== 'video') return;
@@ -41,14 +48,7 @@ export const PromoVisualRenderer: React.FC<PromoVisualRendererProps> = ({
     } else {
       el.pause();
     }
-  }, [isPlaying, muted, promo.id, promo.type, resolvedUrl]);
-
-  const effectiveUrl =
-    promo.sourceKind === 'uploaded'
-      ? resolvedUrl
-      : promo.sourceKind === 'url'
-      ? promo.mediaUrl
-      : undefined;
+  }, [isPlaying, muted, promo.id, promo.type, effectiveUrl]);
 
   if (promo.sourceKind === 'template') {
     const theme = promo.templateTheme ?? 'forest';
@@ -142,7 +142,9 @@ export const PromoVisualRenderer: React.FC<PromoVisualRendererProps> = ({
         </p>
         <p className="text-xs sm:text-sm text-emerald-100/70 mt-1 max-w-md">
           {promo.sourceKind === 'uploaded'
-            ? 'Loading stored media or media file is unavailable.'
+            ? promo.mediaUrl
+              ? 'Unable to load uploaded media from storage. Check your connection or re-upload this file.'
+              : 'Stored only in the original browser. Sync local media to Cloud from that browser to play on all devices.'
             : 'Unable to load the specified media URL. Edit this slide to update the source.'}
         </p>
       </div>

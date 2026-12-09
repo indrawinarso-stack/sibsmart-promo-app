@@ -42,4 +42,21 @@ export interface ScreensaverSettings {
   runningBannerNote: string;
 }
 
+export type SyncStorageMode = 'cloud-full' | 'cloud-blob-only' | 'local-disk' | 'unconfigured';
+
+export interface StorageCapabilities {
+  mode: SyncStorageMode;
+  hasBlob: boolean;
+  hasRedis: boolean;
+  isVercel: boolean;
+}
+
+export interface SyncedStoreState {
+  version: number;
+  updatedAt: number;
+  updatedBy?: string;
+  promos: PromoItem[];
+  settings: ScreensaverSettings;
+}
+
 export const STORE_LOGO_PATH = '/assets/aistudio/logo_sibs_baru_cd1ea413.jpg';

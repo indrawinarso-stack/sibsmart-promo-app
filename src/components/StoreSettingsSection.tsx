@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
-import { MonitorPlay, RotateCcw } from 'lucide-react';
-import { BackgroundMode, ScreensaverSettings } from '../types/promo';
+import { Cloud, MonitorPlay, RefreshCw, RotateCcw } from 'lucide-react';
+import { BackgroundMode, ScreensaverSettings, StorageCapabilities } from '../types/promo';
 
 interface StoreSettingsSectionProps {
   settings: ScreensaverSettings;
+  capabilities: StorageCapabilities | null;
+  syncVersion: number | null;
+  lastSyncedAt: number | null;
+  isSyncing: boolean;
+  syncError: string | null;
+  onSyncNow: () => void;
   onUpdateSettings: (partial: Partial<ScreensaverSettings>) => void;
   onResetDefaults: () => void;
   onLaunchScreensaver: () => void;
@@ -20,11 +26,34 @@ const IDLE_OPTIONS = [
 
 export const StoreSettingsSection: React.FC<StoreSettingsSectionProps> = ({
   settings,
+  capabilities,
+  syncVersion,
+  lastSyncedAt,
+  isSyncing,
+  syncError,
+  onSyncNow,
   onUpdateSettings,
   onResetDefaults,
   onLaunchScreensaver,
 }) => {
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const modeDescription =
+    capabilities?.mode === 'cloud-full'
+      ? 'Cloud Sync Active (Vercel Blob + Upstash Redis)'
+      : capabilities?.mode === 'cloud-blob-only'
+      ? 'Cloud Blob Active (add Upstash Redis for instant <10s sync)'
+      : capabilities?.mode === 'unconfigured'
+      ? 'Cloud Setup Needed (add Vercel Blob & Upstash Redis)'
+      : 'Local Dev Server Sync (.sibsmart-local)';
+
+  const lastSyncedLabel = lastSyncedAt
+    ? new Date(lastSyncedAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : 'Not synced yet';
 
   return (
     <>
@@ -289,6 +318,37 @@ export const StoreSettingsSection: React.FC<StoreSettingsSectionProps> = ({
                 )}
               </div>
             </div>
+          </div>
+
+          <div className="mt-6 bg-white/92 backdrop-blur-xs border border-[#D8E4DA] rounded-xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-lg bg-[#EEF5EF] text-[#0B4A1E] shrink-0">
+                <Cloud className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-bold text-[#112416]">
+                  Multi-Device Sync Status
+                </h3>
+                <p className="text-xs font-medium text-[#2A4732] mt-0.5">{modeDescription}</p>
+                <p className="text-xs text-[#4A6852] mt-1 font-mono tabular-nums">
+                  {syncVersion !== null ? `Version v${syncVersion}` : 'No cloud version yet'} · Last
+                  sync: {lastSyncedLabel}
+                </p>
+                {syncError && (
+                  <p className="text-xs font-medium text-[#991B1B] mt-1">{syncError}</p>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={onSyncNow}
+              disabled={isSyncing}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[40px] text-xs sm:text-sm font-semibold text-[#0B4A1E] bg-[#EEF5EF] hover:bg-[#DFECE1] border border-[#C7D8C9] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? 'Syncing...' : 'Sync Now'}</span>
+            </button>
           </div>
         </div>
       </section>

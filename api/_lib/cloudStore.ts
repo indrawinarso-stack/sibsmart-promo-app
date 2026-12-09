@@ -22,15 +22,32 @@ export const LOCAL_DATA_DIR = path.resolve(process.cwd(), '.sibsmart-local');
 export const LOCAL_STATE_FILE = path.join(LOCAL_DATA_DIR, 'state.json');
 export const LOCAL_MEDIA_DIR = path.join(LOCAL_DATA_DIR, 'media');
 
+function isConfiguredEnvValue(value?: string): value is string {
+  const trimmed = value?.trim();
+  if (!trimmed) return false;
+  if (
+    trimmed.includes('MASUKKAN_') ||
+    trimmed.includes('your-upstash-redis') ||
+    trimmed.startsWith('MY_')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function getConfiguredBlobToken(): string | null {
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  return isConfiguredEnvValue(token) ? token.trim() : null;
+}
+
 export function getStorageCapabilities(): StorageCapabilities {
-  const hasBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-  const redisUrl =
-    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
-    process.env.KV_REST_API_URL?.trim();
-  const redisToken =
-    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
-    process.env.KV_REST_API_TOKEN?.trim();
-  const hasRedis = Boolean(redisUrl && redisToken);
+  const hasBlob = Boolean(getConfiguredBlobToken());
+  const rawRedisUrl =
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const rawRedisToken =
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  const hasRedis =
+    isConfiguredEnvValue(rawRedisUrl) && isConfiguredEnvValue(rawRedisToken);
   const isVercel = Boolean(process.env.VERCEL);
 
   const mode =
@@ -51,15 +68,15 @@ export function getStorageCapabilities(): StorageCapabilities {
 }
 
 function getRedisClient(): Redis | null {
-  const url =
-    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
-    process.env.KV_REST_API_URL?.trim();
-  const token =
-    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
-    process.env.KV_REST_API_TOKEN?.trim();
+  const rawUrl =
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const rawToken =
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
 
-  if (!url || !token) return null;
-  return new Redis({ url, token });
+  if (!isConfiguredEnvValue(rawUrl) || !isConfiguredEnvValue(rawToken)) {
+    return null;
+  }
+  return new Redis({ url: rawUrl.trim(), token: rawToken.trim() });
 }
 
 function sanitizePromoType(value: unknown): PromoMediaType {
@@ -218,9 +235,10 @@ export async function readStoreState(): Promise<{
     }
   }
 
-  if (capabilities.hasBlob) {
+  const blobToken = getConfiguredBlobToken();
+  if (capabilities.hasBlob && blobToken) {
     try {
-      const meta = await head(BLOB_STATE_PATH);
+      const meta = await head(BLOB_STATE_PATH, { token: blobToken });
       const res = await fetch(`${meta.url}?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
@@ -270,13 +288,14 @@ async function cleanupOrphanedMedia(
 
   if (removedUrls.length === 0) return;
 
-  if (capabilities.hasBlob) {
+  const blobToken = getConfiguredBlobToken();
+  if (capabilities.hasBlob && blobToken) {
     const blobUrls = removedUrls.filter(
       (url) =>
         url.includes('.blob.vercel-storage.com/') && url.includes('sibsmart-media/')
     );
     if (blobUrls.length > 0) {
-      await del(blobUrls).catch(() => {});
+      await del(blobUrls, { token: blobToken }).catch(() => {});
     }
   }
 
@@ -329,7 +348,12 @@ export async function writeStoreState(input: {
     }
     await redis.set(REDIS_STATE_KEY, nextState);
   } else if (capabilities.hasBlob) {
+    const blobToken = getConfiguredBlobToken();
+    if (!blobToken) {
+      throw new Error('Vercel Blob token is missing.');
+    }
     await put(BLOB_STATE_PATH, JSON.stringify(nextState), {
+      token: blobToken,
       access: 'public',
       allowOverwrite: true,
       addRandomSuffix: false,

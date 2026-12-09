@@ -1,9 +1,11 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
+import { getConfiguredBlobToken } from '../_lib/cloudStore.js';
 
 const MAX_MEDIA_BYTES = 500 * 1024 * 1024; // 500 MB per file
 
 export async function POST(request: Request): Promise<Response> {
-  if (!process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+  const blobToken = getConfiguredBlobToken();
+  if (!blobToken) {
     return Response.json(
       {
         error:
@@ -17,6 +19,7 @@ export async function POST(request: Request): Promise<Response> {
     const body = (await request.json()) as HandleUploadBody;
 
     const jsonResponse = await handleUpload({
+      token: blobToken,
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
